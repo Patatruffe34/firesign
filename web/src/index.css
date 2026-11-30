@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Notion-like design tokens */
+@theme {
+  --color-paper: #ffffff;          /* page background */
+  --color-surface: #ffffff;        /* cards, inputs */
+  --color-sidebar: #f7f7f5;        /* side panels, PDF canvas area */
+  --color-hover: rgba(55, 53, 47, 0.06);
+  --color-paper-dark: #f1f1ef;     /* muted fills */
+  --color-paper-line: #e9e9e7;     /* dividers */
+  --color-border: rgba(55, 53, 47, 0.16);
+  --color-ink: #37352f;            /* text */
+  --color-ink-soft: #787774;       /* secondary text */
+  --color-ink-faint: #9b9a97;      /* tertiary text */
+  --color-on-ink: #ffffff;
+  --color-seal: #2383e2;           /* accent (Notion blue) */
+  --color-seal-dark: #0b6bcb;
+  --color-danger: #eb5757;
+  --color-sign-owner: #2383e2;
+  --color-sign-signer: #d9730d;
+  --font-display: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-script: "Dancing Script", cursive;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+  ::selection { background: rgba(35, 131, 226, 0.22); }
+  :focus-visible { outline: 2px solid rgba(35, 131, 226, 0.5); outline-offset: 1px; }
+}
+
+@utility btn { @apply inline-flex h-8 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-seal text-white hover:bg-seal-dark shadow-[inset_0_0_0_1px_rgba(15,15,15,0.1),0_1px_2px_rgba(15,15,15,0.1)]; }
+@utility btn-seal { @apply btn-primary; }
+@utility btn-secondary { @apply btn bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-border),0_1px_2px_rgba(15,15,15,0.04)] hover:bg-sidebar; }
+@utility btn-ghost { @apply btn px-2 font-normal text-ink-soft hover:bg-hover hover:text-ink; }
+@utility card { @apply rounded-lg border border-paper-line bg-surface; }
+@utility input { @apply h-8 w-full rounded-md bg-[rgba(242,241,238,0.6)] px-2.5 text-sm text-ink shadow-[inset_0_0_0_1px_rgba(15,15,15,0.1)] outline-none transition-shadow placeholder:text-ink-faint focus:bg-surface focus:shadow-[inset_0_0_0_1px_rgba(35,131,226,0.57),0_0_0_3px_rgba(35,131,226,0.25)]; }
+@utility label { @apply mb-1 block text-xs text-ink-soft; }
+@utility callout { @apply flex gap-3 rounded-md bg-sidebar px-4 py-3.5 text-sm; }
+@utility rise { animation: rise 0.18s ease-out both; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }

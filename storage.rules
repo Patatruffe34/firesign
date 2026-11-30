@@ -1,0 +1,27 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner() {
+      return request.auth != null && request.auth.token.get('owner', false) == true;
+    }
+
+    match /documents/{docId}/original.pdf {
+      allow read: if isOwner();
+      allow write: if isOwner()
+        && request.resource != null
+        && request.resource.contentType == 'application/pdf'
+        && request.resource.size <= 10 * 1024 * 1024
+        && firestore.get(/databases/(default)/documents/documents/$(docId)).data.status == 'draft';
+    }
+
+    // Final signed PDFs (documents/{docId}/final-<suffix>.pdf), written only by Cloud Functions.
+    match /documents/{docId}/{file} {
+      allow read: if isOwner() && file.matches('final-[0-9a-f]+[.]pdf');
+      allow write: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
