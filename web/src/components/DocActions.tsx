@@ -8,11 +8,11 @@ import { api, errorMessage } from "../lib/api";
 export type DocRow = DocRecord & { id: string };
 
 /** Actions available on a document, depending on its status. */
-export function DocActions({ doc, onError, afterDelete, compact = false }: { doc: DocRow; onError: (msg: string) => void; afterDelete?: () => void; compact?: boolean }) {
+export function DocActions({ doc, onError, onNotice, afterDelete, compact = false }: { doc: DocRow; onError: (msg: string) => void; onNotice?: (msg: string) => void; afterDelete?: () => void; compact?: boolean }) {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true); onError("");
+    setBusy(true); onError(""); onNotice?.("");
     try { await fn(); } catch (e) { onError(errorMessage(e)); } finally { setBusy(false); }
   };
   const download = () => run(async () => {
@@ -24,6 +24,11 @@ export function DocActions({ doc, onError, afterDelete, compact = false }: { doc
   return (
     <div className={`flex flex-wrap ${compact ? "gap-0.5 [&_.btn-ghost]:h-6 [&_.btn-ghost]:text-xs [&_.btn-secondary]:h-6 [&_.btn-secondary]:text-xs" : "gap-1.5"}`}>
       {doc.status === "draft" && <Link className="btn-secondary" to={`/edit/${doc.id}`}>Modifier</Link>}
+      {doc.status === "pending" && (
+        <button className="btn-ghost" disabled={busy}
+          onClick={() => confirm(`Renvoyer l'invitation à ${doc.signers[1].email} ? Un nouveau lien sera envoyé et l'ancien cessera de fonctionner.`)
+            && run(async () => { await api.resendInvitation({ docId: doc.id }); onNotice?.(`Invitation renvoyée à ${doc.signers[1].email}.`); })}>Renvoyer</button>
+      )}
       {doc.status === "pending" && (
         <button className="btn-ghost" disabled={busy}
           onClick={() => confirm("Annuler ce document ? Le lien de signature cessera de fonctionner.") && run(() => api.cancelDocument({ docId: doc.id }))}>Annuler</button>

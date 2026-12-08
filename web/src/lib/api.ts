@@ -8,6 +8,7 @@ export interface SigningSession { title: string; ownerName: string; signerName: 
 
 export const api = {
   sendDocument: call<{ docId: string; ownerValues: Record<string, FieldValue> }, { ok: true }>("sendDocument"),
+  resendInvitation: call<{ docId: string }, { ok: true }>("resendInvitation"),
   cancelDocument: call<{ docId: string }, { ok: true }>("cancelDocument"),
   duplicateDocument: call<{ docId: string }, { docId: string }>("duplicateDocument"),
   deleteDocument: call<{ docId: string }, { ok: true }>("deleteDocument"),

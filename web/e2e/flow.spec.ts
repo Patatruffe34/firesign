@@ -66,16 +66,27 @@ async function createAndSend(page: Page, title: string): Promise<string> {
 
 test("owner sends, signer signs, final PDF is produced", async ({ page, browser }) => {
   const title = `Contrat e2e ${Date.now()}`;
-  const link = await createAndSend(page, title);
+  const firstLink = await createAndSend(page, title);
 
   // owner can open a pending document's details
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByText("Historique")).toBeVisible();
   await expect(page.getByText("Envoyé à Zoë Martin")).toBeVisible();
   await expect(page.locator("[data-page] canvas")).toHaveCount(2);
+
+  // owner resends the invitation: a new link replaces the first one
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Renvoyer" }).click();
+  await expect(page.getByRole("status")).toContainText("Invitation renvoyée à signer@example.test");
+  await expect(page.getByText("Invitation renvoyée à Zoë Martin")).toBeVisible();
+  const link = await latestInviteLink();
+  expect(link).not.toBe(firstLink);
   await page.getByRole("navigation").getByRole("link", { name: "Documents" }).click();
 
   const signer = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await signer.goto(firstLink);
+  await expect(signer.getByText("Ce lien n'est plus valide.")).toBeVisible();
+  await signer.goto("about:blank");
   await signer.goto(link);
   await expect(signer.getByRole("heading", { name: title })).toBeVisible();
   expect(signer.url()).not.toContain("#t="); // token removed from the address bar

@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [rows, setRows] = useState<DocRow[] | null>(null);
   const [view, setView] = useState("all");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => onSnapshot(query(collection(db, "documents"), orderBy("createdAt", "desc")), (snap) =>
@@ -51,6 +52,7 @@ export default function Dashboard() {
       </div>
 
       {error && <div className="callout mt-4 bg-[#fdebec] text-[#5d1715]">{error}</div>}
+      {notice && <div className="callout mt-4 bg-[#edf3ec] text-[#1c3829]" role="status">{notice}</div>}
 
       <div className="mt-1" role="table">
         <div role="row" className="hidden grid-cols-[minmax(0,1fr)_180px_110px_110px] gap-3 border-b border-paper-line px-2 py-2 text-xs text-ink-soft sm:grid">
@@ -68,7 +70,7 @@ export default function Dashboard() {
                 <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden><path fill="currentColor" d="M4 1.5h5.3L13 5.2V13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 13V3a1.5 1.5 0 0 1 1-1.5Zm5 1.3V5.5h2.7L9 2.8Z" opacity=".7" /></svg>
                 <Link to={r.status === "draft" ? `/edit/${r.id}` : `/doc/${r.id}`} onClick={(e) => e.stopPropagation()} className="truncate font-medium text-ink">{r.title}</Link>
                 <div className="ml-auto hidden shrink-0 opacity-0 transition-opacity group-hover:opacity-100 sm:block" onClick={(e) => e.stopPropagation()}>
-                  <DocActions doc={r} onError={setError} compact />
+                  <DocActions doc={r} onError={setError} onNotice={setNotice} compact />
                 </div>
               </div>
               <span className="hidden truncate text-ink-soft sm:block">{r.signers[1]?.name || "—"}</span>

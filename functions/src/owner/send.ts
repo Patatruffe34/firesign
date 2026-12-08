@@ -35,6 +35,14 @@ function validateDraft(doc: DocRecord, pageCount: number) {
   }
 }
 
+function mailInvitation(docId: string, doc: DocRecord, token: string, expiresAt: string) {
+  const link = `${APP_URL.value()}/s/${docId}#t=${token}`;
+  return getMailer().send({
+    to: [doc.signers[1].email], fromName: doc.signers[0].name,
+    ...inviteEmail({ ownerName: doc.signers[0].name, signerName: doc.signers[1].name, title: doc.title, link, expiresAt }),
+  });
+}
+
 export const sendDocument = onCall({ secrets: [GMAIL_APP_PASSWORD] }, async (req) => {
   assertOwner(req);
   const { docId, ownerValues } = (req.data ?? {}) as { docId?: unknown; ownerValues?: unknown };
@@ -73,12 +81,8 @@ export const sendDocument = onCall({ secrets: [GMAIL_APP_PASSWORD] }, async (req
     });
   });
 
-  const link = `${APP_URL.value()}/s/${docId}#t=${token}`;
   try {
-    await getMailer().send({
-      to: [doc.signers[1].email], fromName: doc.signers[0].name,
-      ...inviteEmail({ ownerName: doc.signers[0].name, signerName: doc.signers[1].name, title: doc.title, link, expiresAt }),
-    });
+    await mailInvitation(docId, doc, token, expiresAt);
   } catch (e) {
     logger.error("invitation email failed", { docId, error: String(e) });
     await ref.update({
@@ -88,5 +92,42 @@ export const sendDocument = onCall({ secrets: [GMAIL_APP_PASSWORD] }, async (req
     throw new HttpsError("unavailable", "L'email d'invitation n'a pas pu être envoyé. Réessayez.");
   }
   await addEvent(docId, "sent", { ip, userAgent });
+  return { ok: true };
+});
+
+/**
+ * Emails a fresh signing link for a pending document (e.g. the first one went to spam).
+ * Only the token hash is stored, so the old link cannot be resent: it is replaced and stops working.
+ * The deadline is unchanged.
+ */
+export const resendInvitation = onCall({ secrets: [GMAIL_APP_PASSWORD] }, async (req) => {
+  assertOwner(req);
+  const { docId } = (req.data ?? {}) as { docId?: unknown };
+  assertDocId(docId);
+  const ref = docRef(docId);
+  const token = generateToken();
+  const tokenHash = hashToken(token);
+
+  const { doc, previousHash } = await db().runTransaction(async (tx) => {
+    const cur = (await tx.get(ref)).data() as DocRecord | undefined;
+    if (!cur) throw new HttpsError("not-found", "Document introuvable.");
+    if (cur.status !== "pending" || !cur.tokenHash) throw new HttpsError("failed-precondition", "Seul un document en attente peut être renvoyé.");
+    if (!cur.expiresAt || Date.parse(cur.expiresAt) <= Date.now()) throw new HttpsError("failed-precondition", "Ce document a expiré.");
+    tx.update(ref, { tokenHash });
+    return { doc: cur, previousHash: cur.tokenHash };
+  });
+
+  try {
+    await mailInvitation(docId, doc, token, doc.expiresAt!);
+  } catch (e) {
+    logger.error("invitation resend failed", { docId, error: String(e) });
+    // Restore the previous link, unless something else changed the document meanwhile.
+    await db().runTransaction(async (tx) => {
+      const cur = (await tx.get(ref)).data() as DocRecord | undefined;
+      if (cur?.status === "pending" && cur.tokenHash === tokenHash) tx.update(ref, { tokenHash: previousHash });
+    });
+    throw new HttpsError("unavailable", "L'email n'a pas pu être renvoyé. L'ancien lien reste valable. Réessayez.");
+  }
+  await addEvent(docId, "resent", clientInfo(req));
   return { ok: true };
 });
