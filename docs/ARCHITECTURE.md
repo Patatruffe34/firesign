@@ -41,7 +41,7 @@ functions/
   src/lib/pdf/stamp.ts     Draws field values into the PDF (rotation- and MediaBox-aware)
   src/lib/pdf/certificate.ts  Appends the certificate page
   src/lib/mail/            Mailer (Gmail or emulator outbox) and email templates
-  src/owner/               sendDocument, cancelDocument, duplicateDocument, deleteDocument
+  src/owner/               sendDocument, resendInvitation, cancelDocument, duplicateDocument, deleteDocument
   src/signer/              getSigningSession, declineDocument, submitSignature
   src/finalize.ts          Integrity check of the original + in-memory build of the final PDF
   src/scheduled.ts         Daily expiry of pending documents
@@ -64,7 +64,7 @@ web/
 - `fields[]`: `{ id, page, x, y, width, height, type: signature|date|text, role: owner|signer }`. Coordinates are in **PDF points, absolute user space** (bottom-left origin, MediaBox offset included, unrotated page).
 - Server-only: `values` (PNG base64 or text per field), `tokenHash`, `originalSha256`, `finalSha256`, `sentAt`, `expiresAt`, `completedAt`, `finalPath`, `declineReason`.
 
-`documents/{docId}/events/{id}`: `{ type, at, ...}` audit trail (sent, opened, signed, declined, cancelled, expired, finalized).
+`documents/{docId}/events/{id}`: `{ type, at, ...}` audit trail (sent, resent, opened, signed, declined, cancelled, expired, finalized).
 
 Storage: `documents/{docId}/original.pdf` and `documents/{docId}/final-<hex>.pdf`. Each finalization attempt writes its own file name, and `finalPath` points to the one that was committed.
 
@@ -83,6 +83,7 @@ Server-only `_rateLimits/{key}` counters enforce request budgets across all func
    - stores the hash of a 32-byte random token;
    - sets `status = pending` and `expiresAt = +30 days`;
    - emails the link `APP_URL/s/{docId}#t={token}`. The token is in the URL fragment, so it is never sent to the hosting server.
+4. If the invitation got lost (spam, deleted), `resendInvitation` emails a new link for a `pending`, unexpired document. Only the token hash is stored, so the server mints a new token and the previous link stops working. The deadline is unchanged. If the email fails, the previous token hash is restored.
 
 **Signer (no account)**
 1. `getSigningSession` resolves the token. Unknown, tampered, cancelled, expired or used links all get the same `not-found` error. It returns the original PDF with the owner's values already stamped, plus the signer's fields. The first call records `openedAt`.

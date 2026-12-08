@@ -13,4 +13,4 @@ export interface DocRecord {
   tokenHash?: string; // written only by Functions
   declineReason?: string;
 }
-export type EventType = "created" | "sent" | "opened" | "signed" | "declined" | "cancelled" | "expired" | "finalized";
+export type EventType = "created" | "sent" | "resent" | "opened" | "signed" | "declined" | "cancelled" | "expired" | "finalized";

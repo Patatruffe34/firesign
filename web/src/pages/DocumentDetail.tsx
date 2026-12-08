@@ -18,7 +18,7 @@ interface DocEvent { id: string; type: EventType; at: string }
 const eventLabel = (e: DocEvent, d: DocRecord) => {
   const signer = d.signers[1]?.name ?? "le signataire";
   return ({
-    created: "Document créé", sent: `Envoyé à ${signer}`, opened: `Ouvert par ${signer}`, signed: `Signé par ${signer}`,
+    created: "Document créé", sent: `Envoyé à ${signer}`, resent: `Invitation renvoyée à ${signer}`, opened: `Ouvert par ${signer}`, signed: `Signé par ${signer}`,
     declined: `Refusé par ${signer}`, cancelled: "Envoi annulé", expired: "Lien expiré", finalized: "PDF signé généré et envoyé",
   } as Record<EventType, string>)[e.type];
 };
@@ -30,6 +30,7 @@ export default function DocumentDetail() {
   const [events, setEvents] = useState<DocEvent[]>([]);
   const [file, setFile] = useState<PdfFile | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [pagesRef, pagesWidth] = useWidth<HTMLDivElement>();
 
   useEffect(() => onSnapshot(doc(db, "documents", docId), (snap) =>
@@ -84,8 +85,9 @@ export default function DocumentDetail() {
         ))}
       </dl>
 
-      <div className="mt-4 flex items-center gap-2"><DocActions doc={record} onError={setError} afterDelete={() => navigate("/")} /></div>
+      <div className="mt-4 flex items-center gap-2"><DocActions doc={record} onError={setError} onNotice={setNotice} afterDelete={() => navigate("/")} /></div>
       {error && <div className="callout mt-3 bg-[#fdebec] text-[#5d1715]">{error}</div>}
+      {notice && <div className="callout mt-3 bg-[#edf3ec] text-[#1c3829]" role="status">{notice}</div>}
 
       <h2 className="mt-8 border-b border-paper-line pb-2 text-sm font-semibold">Historique</h2>
       <ol className="mt-3 space-y-0.5">

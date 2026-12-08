@@ -16,7 +16,7 @@ A small, self-hosted e-signature tool on Firebase. Upload a PDF, place the signa
 - Draw or type a signature; mobile-friendly signing page
 - Signed PDF with a certificate page: names, emails, timestamps, IP addresses, user agents and the SHA-256 of the original
 - Final PDF emailed to both parties, with its SHA-256; built-in "verify a PDF" check
-- Document list with views, a detail page with an audit trail, and cancel, duplicate and delete actions
+- Document list with views, a detail page with an audit trail, and resend, cancel, duplicate and delete actions
 - Links expire after 30 days and work once
 - Interface in French
 
